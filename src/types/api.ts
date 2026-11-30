@@ -474,7 +474,7 @@ export interface SavedDocument {
   issued_by: string | null
   tax_id: string | null
   city: string | null
-  source: "manual" | "diia" | "green_card" | "moldova"
+  source: "manual" | "green_card" | "moldova"
   last_used_at: number | null
   created_at: number
 }

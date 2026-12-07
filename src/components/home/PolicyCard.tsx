@@ -32,6 +32,14 @@ const STATUS_CLASS: Record<Policy["status"], string> = {
 const greenCardDetails = (policy: Policy): GreenCardPolicyDetails | null =>
   policy.product === "green_card" ? (policy.details as GreenCardPolicyDetails) : null
 
+/** The insured person as the policy prints them: the Latin names, else the Ukrainian. */
+const insurantName = (details: GreenCardPolicyDetails | null): string | null => {
+  const p = details?.insurant
+  if (!p) return null
+  const latin = [p.first_name_latin, p.last_name_latin].filter(Boolean).join(" ")
+  return latin || [p.first_name, p.last_name].filter(Boolean).join(" ") || null
+}
+
 /** What the title says for a product this build predates. */
 const productTitle = (t: ReturnType<typeof useT>["t"], product: string) =>
   product === "green_card"
@@ -86,6 +94,7 @@ export function PolicyCard({ policy: initial, enabled }: { policy: Policy; enabl
           </span>
           <span className="block truncate text-xs font-semibold text-navy-soft">
             {[
+              insurantName(greenCard),
               greenCard?.vehicle.plate,
               greenCard ? durationLabel(t, greenCard.duration) : null,
               policy.valid_from && policy.valid_to

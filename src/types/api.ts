@@ -748,6 +748,13 @@ export interface GreenCardPolicyDetails {
   vehicle: { plate: string | null; country: string; make: string | null; model: string | null }
   zone: string
   duration: string | null
+  /** Who is insured, by name (since 2026-12-07); null when the record has none. */
+  insurant?: {
+    first_name: string | null
+    last_name: string | null
+    first_name_latin: string | null
+    last_name_latin: string | null
+  } | null
 }
 
 /**

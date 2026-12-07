@@ -301,6 +301,7 @@ export const en = {
   "greenCard.err.passportNumber": "6 digits",
   "greenCard.err.passportAuthority": "The 4-digit code from the passport",
   "greenCard.err.issuedAt": "Between the date of birth and today",
+  "greenCard.err.cityPick": "Pick the city from the list",
   "greenCard.fixFields": "Fix the highlighted fields to add the Green Card.",
   "greenCard.waitPrice": "Wait for the price, then add the Green Card.",
   "greenCard.add": "Add Green Card · {price}",

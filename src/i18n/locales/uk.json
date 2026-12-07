@@ -268,6 +268,7 @@
   "greenCard.err.passportNumber": "6 цифр",
   "greenCard.err.passportAuthority": "4-значний код із паспорта",
   "greenCard.err.issuedAt": "Між датою народження та сьогодні",
+  "greenCard.err.cityPick": "Оберіть місто зі списку",
   "greenCard.fixFields": "Виправте позначені поля, щоб додати Зелену картку.",
   "greenCard.waitPrice": "Дочекайтеся ціни, потім додайте Зелену картку.",
   "greenCard.add": "Додати Зелену картку · {price}",

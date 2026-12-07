@@ -591,6 +591,36 @@ export interface Order {
  * vehicle categories and which of our vehicle classes map to them, the
  * start-date window and the policyholder requirements.
  */
+/**
+ * GET /public/insurance/handbooks/cities — the insurer's own cities. `name`
+ * (Ukrainian) is what a Green Card's insurant.city takes; `region` tells two
+ * towns of the same name apart.
+ */
+export interface InsuranceCity {
+  id: string
+  name: string
+  name_en: string | null
+  region: string | null
+}
+
+/** GET /public/insurance/handbooks/brands and …/brands/:id/models */
+export interface InsuranceHandbookItem {
+  id: string
+  name: string
+}
+
+/**
+ * One currency's figure of a Green Card price (`prices`, 2026-12-07): EUR
+ * first — what is charged — then UAH, the euro price at the bank rate it was
+ * made with (display only). EUR alone when no rate is known: find UAH by
+ * `currency`, never by position.
+ */
+export interface PriceInCurrency {
+  currency: string
+  amount: number
+  amount_cents: number
+}
+
 export interface GreenCardCatalog {
   enabled: boolean
   product: "green_card"
@@ -612,7 +642,7 @@ export interface GreenCardCatalog {
     seats_count: { min: number; max: number }
     year: { min: number; max: number }
   }
-  from_price: { amount: number; currency: string }
+  from_price: { amount: number; currency: string; prices?: PriceInCurrency[] }
   currency: string
   calculation_ttl_seconds: number
 }
@@ -644,6 +674,8 @@ export interface GreenCardCalculation {
   /** integer cents beside `price` (2026-11-23) */
   price_cents?: number
   currency: string
+  /** EUR (charged), then UAH at `rate` — display only (2026-12-07) */
+  prices?: PriceInCurrency[]
   tariff_uah: number
   rate: number
   policy_start: number
@@ -652,7 +684,7 @@ export interface GreenCardCalculation {
   duration: string
   zone: string
   expires_at: number
-  offers: { insurer: string; price: number; tariff_uah: number }[]
+  offers: { insurer: string; price: number; prices?: PriceInCurrency[]; tariff_uah: number }[]
   /** TAS: the passport block becomes mandatory */
   requires_passport: boolean
 }
@@ -688,7 +720,8 @@ export interface GreenCardLineInsurance {
      * (YYYY-MM-DD) and the 4-digit authority code are optional. No phone:
      * every policy carries ours (since 2026-11-23).
      */
-    passport: { series: string; number: string; issued_at?: string; issued_by?: string }
+    /** all four required (issued_at YYYY-MM-DD, issued_by the 4-digit authority) since 2026-12-07 */
+    passport: { series: string; number: string; issued_at: string; issued_by: string }
   }
 }
 
@@ -733,6 +766,8 @@ export interface Policy {
   price_eur: number
   /** integer cents (the client API's money rule, 2026-11-23) */
   price_cents: number
+  /** EUR, then UAH at the policy's own rate; EUR alone without one (2026-12-07) */
+  prices?: PriceInCurrency[]
   valid_from: number | null
   valid_to: number | null
   /** the insurer's validity check — show as a QR / link */

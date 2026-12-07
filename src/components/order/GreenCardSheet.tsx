@@ -25,10 +25,16 @@ import { useDeleteDocument, useSaveDocument, useSavedDocumentsOf } from "@/queri
 import { SavedDocumentPicker } from "@/components/order/SavedDocuments"
 import type { SavedDocument } from "@/types/api"
 import { Flag } from "@/lib/countries"
-import { dayStart, formatDate, formatPrice } from "@/lib/format"
+import { dayStart, formatCents, formatDate, formatPrice } from "@/lib/format"
 import { ApiRequestError, apiErrorMessage } from "@/lib/api"
 import { useT, type MessageKey } from "@/i18n"
-import { calculateGreenCard } from "@/queries/green-card"
+import {
+  calculateGreenCard,
+  useInsuranceBrands,
+  useInsuranceCities,
+  useInsuranceModels,
+} from "@/queries/green-card"
+import { HandbookField, type HandbookOption } from "@/components/order/HandbookField"
 import { cn } from "@/lib/utils"
 import type {
   CatalogProduct,
@@ -36,6 +42,7 @@ import type {
   GreenCardCalculation,
   GreenCardCatalog,
   GreenCardProductLine,
+  PriceInCurrency,
   VehicleLookup,
 } from "@/types/api"
 
@@ -100,6 +107,29 @@ const PASSPORT_NUMBER = /^\d{6}$/
 const PASSPORT_AUTHORITY = /^\d{4}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const CALCULATE_DEBOUNCE_MS = 600
+// a city search asks the insurer on every call
+const CITY_DEBOUNCE_MS = 300
+const SUGGESTIONS = 8
+
+/** `value`, once it has stopped changing for `ms`. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms)
+    return () => window.clearTimeout(timer)
+  }, [value, ms])
+  return settled
+}
+
+/** The handbook entries whose name contains what was typed, as suggestions. */
+const suggestionsOf = (items: { id: string; name: string }[] | undefined, typed: string) => {
+  const needle = typed.trim().toLowerCase()
+  if (!items || !needle) return []
+  return items
+    .filter((item) => item.name.toLowerCase().includes(needle))
+    .slice(0, SUGGESTIONS)
+    .map((item): HandbookOption => ({ key: item.id, label: item.name, value: item.name }))
+}
 
 const toDate = (unix: number) => new Date(unix * 1000)
 const dayStartOf = (date: Date) => {
@@ -224,12 +254,27 @@ export function GreenCardRow({
           : t("greenCard.fromPrice", {
               price: formatPrice(catalog.from_price.amount, catalog.from_price.currency),
             })}
+        {uahLine(draft ? draft.calculation.prices : catalog.from_price.prices) && (
+          <span className="block text-xs font-semibold text-white/75">
+            {uahLine(draft ? draft.calculation.prices : catalog.from_price.prices)}
+          </span>
+        )}
       </span>
     </div>
   )
 }
 
 const draftDuration = (draft: GreenCardDraft) => draft.calculateBody.trip.duration
+
+/**
+ * The price in hryvnias, "≈ 980.1 ₴", from the server's `prices` list (the
+ * euro price at the bank rate; display only — the charge is in euros). Null
+ * when the server sent none (no rate, or an older server).
+ */
+const uahLine = (prices: PriceInCurrency[] | undefined) => {
+  const uah = prices?.find((p) => p.currency === "UAH")
+  return uah ? `≈ ${formatCents(uah.amount_cents, "UAH")}` : null
+}
 
 /** The confirm-step recap of the policy on the order, with a remove control. */
 export function GreenCardSummary({
@@ -268,8 +313,13 @@ export function GreenCardSummary({
               {t("greenCard.insurerLine", { insurer: draft.calculation.insurer })}
             </span>
           </span>
-          <span className="shrink-0 text-[17px] font-extrabold whitespace-nowrap text-navy">
+          <span className="shrink-0 text-right text-[17px] font-extrabold whitespace-nowrap text-navy">
             {formatPrice(draft.calculation.price, "EUR")}
+            {uahLine(draft.calculation.prices) && (
+              <span className="block text-xs font-semibold text-navy-soft">
+                {uahLine(draft.calculation.prices)}
+              </span>
+            )}
           </span>
         </div>
         {error && <p className="mt-2 text-[13px] font-semibold text-pink">{error}</p>}
@@ -559,6 +609,44 @@ function GreenCardBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calculateBody])
 
+  // ——— the insurer's handbooks (GET /public/insurance/handbooks/*) ———
+  // The city must be one of the insurer's own names: it is sent to them as
+  // is, and a free-typed one can fail the policy after payment. Makes and
+  // models only suggest — the register lookup usually fills them, and the
+  // order takes any text. An API without these routes answers an error and
+  // the fields stay free text.
+  const cityTyped = form.city.trim()
+  const citySearch = useDebounced(cityTyped, CITY_DEBOUNCE_MS)
+  const cities = useInsuranceCities(citySearch)
+  const cityOptions = useMemo(
+    () =>
+      (cities.data ?? []).slice(0, SUGGESTIONS).map(
+        (city): HandbookOption => ({
+          key: city.id,
+          label: city.name,
+          hint: city.region,
+          value: city.name,
+        }),
+      ),
+    [cities.data],
+  )
+  const cityConfirmed =
+    cities.isError ||
+    (citySearch === cityTyped &&
+      cities.isSuccess &&
+      cities.data.some((city) => city.name === cityTyped))
+  const brands = useInsuranceBrands()
+  const brandId = useMemo(() => {
+    const typed = form.make.trim().toLowerCase()
+    return brands.data?.find((brand) => brand.name.toLowerCase() === typed)?.id ?? null
+  }, [brands.data, form.make])
+  const models = useInsuranceModels(brandId)
+  const makeOptions = useMemo(() => suggestionsOf(brands.data, form.make), [brands.data, form.make])
+  const modelOptions = useMemo(
+    () => suggestionsOf(models.data, form.model),
+    [models.data, form.model],
+  )
+
   const calculation = calc.status === "ok" ? calc.result : null
   // the foreign passport is always asked (whichever insurer prices it)
   const passportStarted = Boolean(form.passport_series || form.passport_number)
@@ -578,23 +666,26 @@ function GreenCardBody({
     for (const field of ["first_name", "last_name", "first_name_latin", "last_name_latin", "city"] as const) {
       if (!form[field].trim()) p[field] = "greenCard.err.required"
     }
+    if (!p.city && !cityConfirmed) p.city = "greenCard.err.cityPick"
     if (!TAX_ID.test(form.tax_id)) p.tax_id = "greenCard.err.taxId"
     if (!DATE.test(form.birth)) p.birth = "greenCard.err.required"
     else if (ageOf(form.birth) < catalog.insurant.min_age) p.birth = "greenCard.err.age"
     if (!PASSPORT_SERIES.test(form.passport_series)) p.passport_series = "greenCard.err.passportSeries"
     if (!PASSPORT_NUMBER.test(form.passport_number)) p.passport_number = "greenCard.err.passportNumber"
-    // the issue date and the authority are optional; checked when given
-    if (
-      form.passport_issued_at &&
-      (!DATE.test(form.passport_issued_at) ||
-        form.passport_issued_at > todayIso() ||
-        (DATE.test(form.birth) && form.passport_issued_at < form.birth))
+    // the issue date and the authority are required too (the server's
+    // rule since 2026-12-07, as the website always asked)
+    if (!form.passport_issued_at) p.passport_issued_at = "greenCard.err.required"
+    else if (
+      !DATE.test(form.passport_issued_at) ||
+      form.passport_issued_at > todayIso() ||
+      (DATE.test(form.birth) && form.passport_issued_at < form.birth)
     )
       p.passport_issued_at = "greenCard.err.issuedAt"
-    if (form.passport_issued_by.trim() && !PASSPORT_AUTHORITY.test(form.passport_issued_by.trim()))
+    if (!form.passport_issued_by.trim()) p.passport_issued_by = "greenCard.err.required"
+    else if (!PASSPORT_AUTHORITY.test(form.passport_issued_by.trim()))
       p.passport_issued_by = "greenCard.err.passportAuthority"
     return p
-  }, [form, catalog, totalWeight, seats])
+  }, [form, catalog, totalWeight, seats, cityConfirmed])
 
   const canSave = calculation !== null && Object.keys(problems).length === 0 && category !== null
 
@@ -637,8 +728,8 @@ function GreenCardBody({
           passport: {
             series: form.passport_series.toUpperCase(),
             number: form.passport_number,
-            ...(form.passport_issued_at ? { issued_at: form.passport_issued_at } : {}),
-            ...(form.passport_issued_by.trim() ? { issued_by: form.passport_issued_by.trim() } : {}),
+            issued_at: form.passport_issued_at,
+            issued_by: form.passport_issued_by.trim(),
           },
         },
         },
@@ -747,8 +838,23 @@ function GreenCardBody({
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {field("make", { label: t("greenCard.make"), autoComplete: "off" })}
-            {field("model", { label: t("greenCard.model"), autoComplete: "off" })}
+            <HandbookField
+              value={form.make}
+              onChange={set("make")}
+              options={makeOptions}
+              label={t("greenCard.make")}
+              problem={touched && problems.make ? t(problems.make) : undefined}
+              inputClassName={FIELD}
+            />
+            <HandbookField
+              value={form.model}
+              onChange={set("model")}
+              options={modelOptions}
+              loading={models.isFetching}
+              label={t("greenCard.model")}
+              problem={touched && problems.model ? t(problems.model) : undefined}
+              inputClassName={FIELD}
+            />
             {field("year", { label: t("greenCard.year"), inputMode: "numeric", maxLength: 4 })}
             {field("vin", { label: t("greenCard.vin"), className: "uppercase", maxLength: 17 })}
             {field("total_weight", { label: t("greenCard.totalWeight"), inputMode: "numeric", maxLength: 5 })}
@@ -819,17 +925,21 @@ function GreenCardBody({
                 <span className="min-w-0">
                   <span className="block text-xs font-semibold text-white/75">{t("greenCard.priceLabel")}</span>
                   <span className="block text-[13px] font-semibold text-white/75">
-                    {t("greenCard.priceDetail", {
-                      insurer: calculation.insurer,
-                      uah: calculation.tariff_uah.toLocaleString("en-GB"),
-                    })}
+                    {t("greenCard.insurerLine", { insurer: calculation.insurer })}
                   </span>
                   <span className="block text-xs text-white/60">
                     {formatDate(calculation.policy_start)} — {formatDate(calculation.policy_end)}
                   </span>
                 </span>
-                <span className="text-3xl font-extrabold whitespace-nowrap">
-                  {formatPrice(calculation.price, "EUR")}
+                <span className="text-right whitespace-nowrap">
+                  <span className="block text-3xl font-extrabold">
+                    {formatPrice(calculation.price, "EUR")}
+                  </span>
+                  {uahLine(calculation.prices) && (
+                    <span className="block text-sm font-semibold text-white/75">
+                      {uahLine(calculation.prices)}
+                    </span>
+                  )}
                 </span>
               </div>
             )}
@@ -853,7 +963,15 @@ function GreenCardBody({
             {field("last_name", { label: t("greenCard.lastNameLocal") })}
             {field("tax_id", { label: t("greenCard.taxId"), inputMode: "numeric", maxLength: 10 })}
             {dateField("birth", t("greenCard.birth"))}
-            {field("city", { label: t("greenCard.city"), autoComplete: "address-level2" })}
+            <HandbookField
+              value={form.city}
+              onChange={set("city")}
+              options={cityOptions}
+              loading={cities.isFetching}
+              label={t("greenCard.city")}
+              problem={touched && problems.city ? t(problems.city) : undefined}
+              inputClassName={FIELD}
+            />
           </div>
           <p className="mt-3 mb-1.5 px-1 text-xs font-bold tracking-wider text-navy-soft uppercase">
             {t("greenCard.passport")}{" "}

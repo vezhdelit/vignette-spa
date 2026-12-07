@@ -36,6 +36,7 @@ import {
 } from "@/queries/green-card"
 import { HandbookField, type HandbookOption } from "@/components/order/HandbookField"
 import { cn } from "@/lib/utils"
+import { birthOfTaxId, isValidTaxId } from "@/lib/ua-tax-id"
 import type {
   CatalogProduct,
   GreenCardCalculateBody,
@@ -667,7 +668,12 @@ function GreenCardBody({
       if (!form[field].trim()) p[field] = "greenCard.err.required"
     }
     if (!p.city && !cityConfirmed) p.city = "greenCard.err.cityPick"
+    // the server's rule (2026-12-07): the check digit, and the birth date
+    // the number's first five digits encode
     if (!TAX_ID.test(form.tax_id)) p.tax_id = "greenCard.err.taxId"
+    else if (!isValidTaxId(form.tax_id)) p.tax_id = "greenCard.err.taxIdCheck"
+    else if (DATE.test(form.birth) && birthOfTaxId(form.tax_id) !== form.birth)
+      p.tax_id = "greenCard.err.taxIdBirth"
     if (!DATE.test(form.birth)) p.birth = "greenCard.err.required"
     else if (ageOf(form.birth) < catalog.insurant.min_age) p.birth = "greenCard.err.age"
     if (!PASSPORT_SERIES.test(form.passport_series)) p.passport_series = "greenCard.err.passportSeries"

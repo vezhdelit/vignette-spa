@@ -295,6 +295,8 @@ export const en = {
   "greenCard.err.totalWeight": "Total weight 50–60000 kg, as on the registration certificate",
   "greenCard.err.seats": "Seats 1–100, as on the registration certificate",
   "greenCard.err.taxId": "The tax ID is 10 digits",
+  "greenCard.err.taxIdCheck": "This tax ID has a typo — check the digits",
+  "greenCard.err.taxIdBirth": "This tax ID doesn't match the date of birth",
   "greenCard.err.phone": "International number, e.g. +380931234567",
   "greenCard.err.age": "The policyholder must be at least 18",
   "greenCard.err.passportSeries": "2 Latin letters",

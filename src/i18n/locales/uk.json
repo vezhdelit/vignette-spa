@@ -262,6 +262,8 @@
   "greenCard.err.totalWeight": "Повна маса 50–60000 кг, як у свідоцтві про реєстрацію",
   "greenCard.err.seats": "Місць 1–100, як у свідоцтві про реєстрацію",
   "greenCard.err.taxId": "РНОКПП складається з 10 цифр",
+  "greenCard.err.taxIdCheck": "У РНОКПП помилка — перевірте цифри",
+  "greenCard.err.taxIdBirth": "РНОКПП не відповідає даті народження",
   "greenCard.err.phone": "Міжнародний номер, наприклад +380931234567",
   "greenCard.err.age": "Страхувальнику має бути щонайменше 18 років",
   "greenCard.err.passportSeries": "2 латинські літери",

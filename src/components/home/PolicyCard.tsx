@@ -8,6 +8,7 @@ import { apiErrorMessage } from "@/lib/api"
 import { formatDate, formatPrice } from "@/lib/format"
 import { useT, type MessageKey } from "@/i18n"
 import { durationLabel } from "@/components/order/GreenCardSheet"
+import { ProviderBadge } from "@/components/order/ProviderBadge"
 import { downloadPolicyDocument, usePolicy } from "@/queries/insurances"
 import { cn } from "@/lib/utils"
 import type { GreenCardPolicyDetails, Policy, PolicyDocumentType } from "@/types/api"
@@ -91,6 +92,7 @@ export function PolicyCard({ policy: initial, enabled }: { policy: Policy; enabl
               {pending && <Loader2 className="mr-1 size-3 animate-spin" />}
               {t(STATUS_KEYS[policy.status])}
             </Badge>
+            <ProviderBadge provider={policy.provider} className="h-3.5" />
           </span>
           <span className="block truncate text-xs font-semibold text-navy-soft">
             {[

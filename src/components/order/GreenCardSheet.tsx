@@ -35,6 +35,7 @@ import {
   useInsuranceModels,
 } from "@/queries/green-card"
 import { HandbookField, type HandbookOption } from "@/components/order/HandbookField"
+import { ProviderBadge } from "@/components/order/ProviderBadge"
 import { cn } from "@/lib/utils"
 import { birthOfTaxId, isValidTaxId } from "@/lib/ua-tax-id"
 import type {
@@ -813,13 +814,16 @@ function GreenCardBody({
     <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
       <div className="px-5 pt-3">
         <div className="flex items-center justify-between gap-3">
-          <DrawerTitle className="flex items-center gap-2 text-[22px] font-extrabold text-navy">
+          <DrawerTitle className="flex items-center gap-2 text-[22px] font-extrabold whitespace-nowrap text-navy">
             <ShieldCheck className="size-6 text-mint-deep" />
             {t("greenCard.title")}
           </DrawerTitle>
-          <button type="button" onClick={onClose} aria-label={t("common.cancel")} className="-mr-1 p-1 text-navy">
-            <X className="size-5" strokeWidth={3} />
-          </button>
+          <span className="flex items-center gap-2">
+            <ProviderBadge provider={catalog.provider} className="h-5" />
+            <button type="button" onClick={onClose} aria-label={t("common.cancel")} className="-mr-1 p-1 text-navy">
+              <X className="size-5" strokeWidth={3} />
+            </button>
+          </span>
         </div>
         <DrawerDescription className="mt-0.5 text-[13px] text-navy-soft">
           {subtitle ?? t("greenCard.subtitle")}

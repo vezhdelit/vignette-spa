@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { DoneScreen, PaymentModal } from "@/components/order/PaymentDrawer"
 import { PromoCodeInput } from "@/components/order/PromoCodeInput"
+import { ProviderBadge } from "@/components/order/ProviderBadge"
 import { VehicleLookupRow } from "@/components/order/VehicleLookup"
 import {
   GreenCardSheet,
@@ -456,6 +457,7 @@ export function PolicyOrderSheet({
                     <p className="flex items-center gap-2 text-lg font-extrabold tracking-wide text-navy uppercase">
                       <ShieldCheck className="size-5 text-mint-deep" />
                       {t("greenCard.title")}
+                      <ProviderBadge provider={catalog.provider} className="ml-auto h-5" />
                     </p>
 
                     {/* the plate: one of the countries the insurer writes for */}

@@ -6,6 +6,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PolicyOrderSheet } from "@/components/order/PolicyOrderSheet"
+import { ProviderBadge } from "@/components/order/ProviderBadge"
 import { Flag } from "@/lib/countries"
 import { formatPrice } from "@/lib/format"
 import { useT } from "@/i18n"
@@ -55,9 +56,7 @@ export function MarketPage() {
                 {catalog.plate_countries.map((code) => (
                   <Flag key={code} code={code} className="h-3.5 w-5 rounded-xs" />
                 ))}
-                <span className="truncate text-xs font-extrabold tracking-wider text-orange-400 uppercase">
-                  {catalog.provider?.name}
-                </span>
+                <ProviderBadge provider={catalog.provider} className="h-4" />
               </p>
               <h3 className="mt-0.5 truncate text-[24px] leading-tight font-extrabold text-navy">
                 {t("greenCard.title")}

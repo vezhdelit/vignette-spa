@@ -56,7 +56,7 @@ export function MarketPage() {
                   <Flag key={code} code={code} className="h-3.5 w-5 rounded-xs" />
                 ))}
                 <span className="truncate text-xs font-extrabold tracking-wider text-orange-400 uppercase">
-                  {catalog.provider}
+                  {catalog.provider?.name}
                 </span>
               </p>
               <h3 className="mt-0.5 truncate text-[24px] leading-tight font-extrabold text-navy">

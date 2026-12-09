@@ -621,10 +621,26 @@ export interface PriceInCurrency {
   amount_cents: number
 }
 
+/**
+ * Who an insurance policy is bought through (2026-12-09; GreenTravel today) —
+ * not the insurer, which writes it. Draw the badge from this object, never a
+ * hard-coded name: a second provider needs nothing in the app. `logo_url` is
+ * a 3x PNG of the supplied artwork on its own background (`color`).
+ */
+export interface InsuranceProvider {
+  id: string
+  name: string
+  logo_url: string
+  logo_svg_url: string
+  color: string
+  website_url: string
+}
+
 export interface GreenCardCatalog {
   enabled: boolean
   product: "green_card"
-  provider: string
+  /** an object since 2026-12-09 (was the string "greentravel") */
+  provider: InsuranceProvider | null
   plate_countries: string[]
   zones: string[]
   durations: { code: string; days?: number; months?: number }[]
@@ -770,6 +786,8 @@ export interface Policy {
   order_id: string | null
   status: PolicyStatus
   insurer: string | null
+  /** who it was bought through (2026-12-09) */
+  provider?: InsuranceProvider | null
   price_eur: number
   /** integer cents (the client API's money rule, 2026-11-23) */
   price_cents: number

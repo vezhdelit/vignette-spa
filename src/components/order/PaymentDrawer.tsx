@@ -9,6 +9,7 @@ import { useT } from "@/i18n"
 import { useCheckout, useCheckoutPaid } from "@/queries/checkout"
 import { useInvalidateOrders } from "@/queries/orders"
 import { apiErrorMessage } from "@/lib/api"
+import { usableMethods } from "@/lib/checkout-methods"
 import { notePurchaseCompleted } from "@/stores/rating"
 import type { Checkout, CheckoutMethod } from "@/types/api"
 
@@ -49,7 +50,9 @@ export function PaymentModal({
   const native =
     current !== null &&
     current.native_checkout &&
-    current.methods.length > 0 &&
+    // only methods this app can render count: a checkout offering only a
+    // provider added after this build (Hutko) gets the hosted page
+    usableMethods(current.methods).length > 0 &&
     (current.status === "open" || current.status === "processing")
   // nothing native to offer: the checkout's hosted page it is
   const hosted = !native && !terminal && current !== null && Boolean(hostedUrl)

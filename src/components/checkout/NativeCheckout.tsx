@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { loadStripe, type Stripe } from "@stripe/stripe-js"
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
+import {
+  Elements,
+  ExpressCheckoutElement,
+  PaymentElement,
+  useElements,
+  useStripe,
+} from "@stripe/react-stripe-js"
 import { loadScript, type PayPalNamespace } from "@paypal/paypal-js"
 import { Check, Copy, ExternalLink, FlaskConical, Share2, TriangleAlert } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -8,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { useT, type MessageKey } from "@/i18n"
 import { apiErrorMessage } from "@/lib/api"
+import { usableMethods } from "@/lib/checkout-methods"
 import { formatCents, formatDotDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -20,9 +27,11 @@ import {
 import type {
   Checkout,
   CheckoutMethod,
+  CheckoutRouting,
   MonobankCheckoutMethod,
   PayPalCheckoutMethod,
   StripeCheckoutMethod,
+  StripeOffer,
 } from "@/types/api"
 
 /**
@@ -45,6 +54,13 @@ import type {
  * a friend — or to pay on another device. The checkout poll keeps running
  * while the sheet is up, so a payment made through the link elsewhere flips
  * this screen to its success state like any other.
+ *
+ * Payment routing (docs/checkout/payment-routing.md): the server decides, the
+ * sheet only follows. The tabs keep `methods` in the server's order (the
+ * first is the one it wants up front), an entry this app does not know —
+ * Hutko, before its pane exists — is skipped, Stripe's `offers` without
+ * "card" shows the wallet buttons with no card form, and `routing` is a
+ * caption for whoever is testing, never an input.
  */
 export function NativeCheckout({
   checkout,
@@ -58,7 +74,7 @@ export function NativeCheckout({
   onAttemptFailed?: (reason: string, provider: CheckoutMethod["provider"]) => void
 }) {
   const { t } = useT()
-  const methods = checkout.methods
+  const methods = usableMethods(checkout.methods)
   // the link to hand on: an order's hosted page (a top-up is the buyer's own
   // wallet, nobody else's to pay)
   const shareable = checkout.kind === "order_batch" ? (paymentLink ?? checkout.hosted?.url ?? null) : null
@@ -85,6 +101,8 @@ export function NativeCheckout({
         </span>
       </div>
 
+      {checkout.routing && <RoutingCaption routing={checkout.routing} />}
+
       {tabs.length > 1 && (
         <div className="grid auto-cols-fr grid-flow-col gap-2" role="tablist">
           {tabs.map((tab) => (
@@ -101,7 +119,7 @@ export function NativeCheckout({
                   : "border-transparent bg-white/10"
               )}
             >
-              {t(METHOD_LABEL[tab])}
+              {tabLabel(tab, methods, t)}
             </button>
           ))}
         </div>
@@ -173,6 +191,64 @@ const METHOD_LABEL: Record<Tab, MessageKey> = {
   paypal: "payment.method.paypal",
   monobank: "payment.method.monobank",
   link: "payment.method.link",
+}
+
+const WALLET_NAME: Record<Exclude<StripeOffer, "card">, string> = {
+  apple_pay: "Apple Pay",
+  google_pay: "Google Pay",
+  link: "Link",
+}
+
+/**
+ * The Stripe ways this method may show, known values only; null when the
+ * server set no limit (everything: the card form with the wallets inside).
+ */
+function stripeOffers(method: StripeCheckoutMethod): StripeOffer[] | null {
+  if (!Array.isArray(method.offers)) return null
+  const known = method.offers.filter((o): o is StripeOffer =>
+    ["card", "apple_pay", "google_pay", "link"].includes(o)
+  )
+  // a list of nothing we know is no instruction we can follow: show it all
+  return known.length ? known : null
+}
+
+/** wallets only — no card form */
+function walletsOnly(offers: StripeOffer[]): boolean {
+  return !offers.includes("card")
+}
+
+function tabLabel(
+  tab: Tab,
+  methods: CheckoutMethod[],
+  t: (key: MessageKey) => string
+): string {
+  if (tab === "stripe") {
+    const stripe = methods.find((m): m is StripeCheckoutMethod => m.provider === "stripe")
+    const offers = stripe ? stripeOffers(stripe) : null
+    if (offers && walletsOnly(offers)) {
+      return offers.map((o) => WALLET_NAME[o as Exclude<StripeOffer, "card">]).join(" · ")
+    }
+  }
+  return t(METHOD_LABEL[tab])
+}
+
+/**
+ * Who the payment routing took the customer for — display only (the
+ * decision is already in the tabs). Signals and the rules' version sit in
+ * the tooltip for support and testing.
+ */
+function RoutingCaption({ routing }: { routing: CheckoutRouting }) {
+  const { t } = useT()
+  const profile =
+    routing.profile === "ua" ? t("payment.routing.profileUa") : t("payment.routing.profileDefault")
+  return (
+    <p
+      className="px-1 text-[12px] font-semibold text-white/60"
+      title={`${routing.signals.join(", ") || routing.reason} · v${routing.version}`}
+    >
+      {t("payment.routing.caption", { profile, reason: routing.reason })}
+    </p>
+  )
 }
 
 /* ------------------------------------------------------------------ link */
@@ -395,6 +471,8 @@ function StripeForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const offers = stripeOffers(method)
+
   const pay = async () => {
     if (!stripe || !elements) return
     setBusy(true)
@@ -429,13 +507,28 @@ function StripeForm({
     }
   }
 
+  if (offers && walletsOnly(offers)) {
+    return (
+      <StripeWallets
+        offers={offers}
+        busy={busy}
+        error={error}
+        onConfirm={() => void pay()}
+      />
+    )
+  }
+
   return (
     <div className="space-y-3">
       <PaymentElement
         onReady={() => setReady(true)}
         options={{
           layout: "tabs",
-          wallets: { applePay: "auto", googlePay: "auto" },
+          // the wallets the server offers; all of them when it set no limit
+          wallets: {
+            applePay: !offers || offers.includes("apple_pay") ? "auto" : "never",
+            googlePay: !offers || offers.includes("google_pay") ? "auto" : "never",
+          },
         }}
       />
       {!ready && (
@@ -459,6 +552,71 @@ function StripeForm({
         {busy ? <Spinner className="size-5" /> : t("payment.payAmount", { amount })}
       </Button>
       <p className="text-center text-[12px] font-medium text-navy-soft">{t("payment.cardNote")}</p>
+    </div>
+  )
+}
+
+/**
+ * Stripe with no card form (`offers` without "card"): the Express Checkout
+ * Element, i.e. the Apple Pay / Google Pay / Link buttons the server offers
+ * and the device has. Its own button is the pay button; a click confirms the
+ * same intent through the shared `pay`. A device with none of them gets a
+ * line pointing to the other tabs and the hosted page.
+ */
+function StripeWallets({
+  offers,
+  busy,
+  error,
+  onConfirm,
+}: {
+  offers: StripeOffer[]
+  busy: boolean
+  error: string | null
+  onConfirm: () => void
+}) {
+  const { t } = useT()
+  // null = still loading; false = nothing this device can show
+  const [available, setAvailable] = useState<boolean | null>(null)
+
+  return (
+    <div className="space-y-3">
+      <ExpressCheckoutElement
+        onReady={(event) => setAvailable(Boolean(event.availablePaymentMethods))}
+        onConfirm={onConfirm}
+        options={{
+          paymentMethods: {
+            applePay: offers.includes("apple_pay") ? "auto" : "never",
+            googlePay: offers.includes("google_pay") ? "auto" : "never",
+            link: offers.includes("link") ? "auto" : "never",
+            paypal: "never",
+            amazonPay: "never",
+            klarna: "never",
+          },
+          buttonHeight: 48,
+        }}
+      />
+      {available === null && (
+        <div className="flex items-center justify-center py-4">
+          <Spinner className="size-7 text-brand" />
+        </div>
+      )}
+      {available === false && (
+        <Alert className="border-0 bg-navy/5">
+          <TriangleAlert className="size-5" />
+          <AlertDescription>{t("payment.walletUnavailable")}</AlertDescription>
+        </Alert>
+      )}
+      {busy && (
+        <div className="flex items-center justify-center py-1">
+          <Spinner className="size-5 text-brand" />
+        </div>
+      )}
+      {error && (
+        <Alert variant="destructive" className="border-0">
+          <TriangleAlert className="size-5" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
     </div>
   )
 }

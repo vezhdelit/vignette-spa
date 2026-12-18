@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { api, apiResult } from "@/lib/api"
+import { withClientContext } from "@/lib/client-context"
 import { useSessionScope } from "@/queries/session"
 import type { TopUp, Wallet, WalletEntryType, WalletTransaction } from "@/types/api"
 
@@ -100,7 +101,8 @@ export function useCreateTopUp() {
     mutationFn: (amount: number) =>
       apiResult<TopUp>("/public/me/wallet/top-ups", {
         method: "POST",
-        body: { amount },
+        // client_context: the top-up is routed like an order
+        body: { amount, ...withClientContext() },
       }),
     // a pending row now exists — it belongs in the statement
     onSuccess: () =>

@@ -186,8 +186,8 @@ client reads it synchronously to sign requests.
 | Sessions | `GET auth/sessions` | Account → Devices & sessions |
 | Profile | `GET /public/me` | Account header |
 | Orders | `GET /public/me/orders` (page/status/scope), `GET orders/:id`, `GET orders/:id/status` | Home tab (+ pagination); `:id/status` is the 4s checkout poll |
-| Buy | `POST /public/me/orders` (+ `?allow_duplication` retry, `checkout: { platform: "web" }`) → `checkout` + `payment_link` | order sheet (2-step) |
-| Native checkout | `GET /public/me/checkouts/:id` (2s poll while open), `POST …/sync`, `…/monobank`, `…/paypal/capture`, `…/simulate` (sandbox); `GET /public/checkout/config` | `components/checkout/NativeCheckout` inside the payment modal: the Stripe Payment Element (Apple Pay / Google Pay / Link inside), the PayPal buttons, Monobank in a new tab; the hosted `payment_link` iframe is the fallback when `native_checkout` is off or no method could be built. The same component pays wallet top-ups (`kind: "top_up"`) and resumes an "Awaiting payment" order (the checkout id is the `payment_link`'s last segment) |
+| Buy | `POST /public/me/orders` (+ `?allow_duplication` retry, `checkout: { platform: "web" }`, `client_context`) → `checkout` + `payment_link` | order sheet (2-step); `client_context` (`src/lib/client-context.ts`) goes on wallet top-ups too |
+| Native checkout | `GET /public/me/checkouts/:id` (2s poll while open), `POST …/sync`, `…/monobank`, `…/paypal/capture`, `…/simulate` (sandbox); `GET /public/checkout/config` | `components/checkout/NativeCheckout` inside the payment modal: the Stripe Payment Element (Apple Pay / Google Pay / Link inside), the PayPal buttons, Monobank in a new tab — in the server's `methods` order, skipping a provider or integration this app does not know (`src/lib/checkout-methods.ts`); Stripe `offers` without `"card"` = the Express Checkout buttons only; `routing` = a caption, display only; the hosted `payment_link` iframe is the fallback when `native_checkout` is off or no method this app can render is left. The same component pays wallet top-ups (`kind: "top_up"`) and resumes an "Awaiting payment" order (the checkout id is the `payment_link`'s last segment) |
 | Modify / refund / transfer | `POST orders/:id/{modify,refund,transfer}` | expanded order card |
 | Wallet / referrals / vehicles | `GET wallet`, `referrals`, `vehicles` | Account sections (wallet/income are **integer cents**); `vehicles` is guest-ok — a guest gets the plates from its own orders, with string ids `"<country>:<plate>"` — and feeds the order sheet's saved-plate chips |
 | Notifications | `GET notifications?mark_read=true` (paginated; opening the inbox is what marks it read), `GET notifications/summary` (unread badge, polled every 60s), `POST notifications/:id/read`, `:id/unread`, `mark-all-read` | header bell → `/notifications` page; Account → Notifications section (same list); rows render in the UI language from `data.loc` (see Languages) |
@@ -258,7 +258,10 @@ at least two name words, `src/lib/driver-info.ts` mirrors the server's
   struck through, otherwise the euro line under the total quotes what will be
   charged. A `promo_*` rejection at checkout drops the code and leaves the
   user on step 2 able to pay without it.
-- `PAY` posts the order with `checkout: { platform: "web" }` and renders the
+- `PAY` posts the order with `checkout: { platform: "web" }` and
+  `client_context` (`app_language` = the UI language, `device_region` = the
+  region of the browser's first locale that names one, never
+  `store_country`; top-ups send it too) and renders the
   `checkout` block it gets back in the **in-sheet payment modal**
   (`components/order/PaymentDrawer` → `components/checkout/NativeCheckout`,
   `vignette.id/docs/checkout/README.md`): one tab per method in
@@ -267,7 +270,13 @@ at least two name words, `src/lib/driver-info.ts` mirrors the server's
   the block, never from config: it names the Stripe account that owns the
   intent), the PayPal buttons approving the server-minted order and then
   `POST …/paypal/capture`, and Monobank opened in a new tab from
-  `POST …/monobank`. The checkout is polled every 2s while open
+  `POST …/monobank`. Payment routing (`vignette.id/docs/checkout/
+  payment-routing.md`): the tabs keep the server's order, an unknown
+  provider or integration (Hutko until its pane exists) is skipped, a Stripe
+  method whose `offers` lacks `"card"` shows only the Express Checkout
+  buttons (Apple Pay / Google Pay / Link, a hint when the device has none),
+  and `checkout.routing` is shown as a caption over the tabs, never used to
+  decide anything. The checkout is polled every 2s while open
   (`GET /public/me/checkouts/:id` reconciles the providers server-side, so a
   confirmed card lands without a webhook); the slim
   `GET /public/me/orders/:id/status` is polled every 4s alongside, and the

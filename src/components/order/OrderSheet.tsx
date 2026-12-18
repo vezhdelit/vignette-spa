@@ -90,6 +90,7 @@ import {
   type EmissionNorm,
 } from "@/lib/emission"
 import { getInstallationId } from "@/lib/webpush"
+import { withClientContext } from "@/lib/client-context"
 import { useAuthStore } from "@/stores/auth"
 import { clearPendingInviteCode, getPendingInviteCode } from "@/stores/invite"
 import { useSettingsStore } from "@/stores/settings"
@@ -834,6 +835,9 @@ export function OrderSheet({ product, open, onClose, onSwitchCountry }: OrderShe
           // the payment is collected in this app's own sheet (the Stripe
           // Payment Element, the PayPal buttons) — web-shaped method blocks
           checkout: { platform: "web" },
+          // where the buyer seems to be: the server orders the ways to pay
+          // by it (payment routing; display only on our side)
+          ...withClientContext(),
           // ties this browser's web push registration (if any — see
           // AccountPage's Push notifications section) to the order's status
           // alerts, even when it registered signed-out

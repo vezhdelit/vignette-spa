@@ -895,6 +895,8 @@ export interface CreateOrderBody {
    * any order is written.
    */
   checkout?: CheckoutPrefs
+  /** where the buyer seems to be, for the payment routing; see ClientContext */
+  client_context?: ClientContext
   email?: string
   installation_id?: string
   /**
@@ -1348,6 +1350,39 @@ export interface CheckoutPrefs {
 }
 
 /**
+ * `client_context` on POST /public/me/orders and POST
+ * /public/me/wallet/top-ups — where the buyer seems to be, for the payment
+ * routing (docs/checkout/payment-routing.md). Every field optional; send
+ * only what is known. Built by lib/client-context.ts.
+ */
+export interface ClientContext {
+  /** the language the app renders in, a language tag: "uk", "uk-UA" */
+  app_language?: string
+  /** the device's region, ISO 3166 alpha-2: "UA" */
+  device_region?: string
+  /** the app store account's country — native apps only, never the web */
+  store_country?: string
+}
+
+/** What a Stripe method may show; absent `offers` = all of them. */
+export type StripeOffer = "card" | "apple_pay" | "google_pay" | "link"
+
+/**
+ * `routing` on the checkout: who the payment routing took the customer for.
+ * Display and support only — `methods` already carries the decision, in its
+ * order and in Stripe's `offers`. Absent while the checkout is not routed.
+ */
+export interface CheckoutRouting {
+  profile: "ua" | "default"
+  /** the evidence that decided: card_country, ua_plate, ua_language, no_signal… */
+  reason: string
+  /** every evidence that spoke, strongest first */
+  signals: string[]
+  /** the rules' version */
+  version: number
+}
+
+/**
  * The Stripe method: the SAME PaymentIntent the hosted page confirms, for
  * the Payment Element (web). `publishable_key` belongs to the Stripe account
  * that owns the intent — always use the key from the block, never a
@@ -1364,6 +1399,12 @@ export interface StripeCheckoutMethod {
   customer_session_client_secret: string | null
   customer_ephemeral_key_secret: string | null
   merchant_display_name: string
+  /**
+   * Which of Stripe's ways to show; absent = all of them. Without "card"
+   * there is no card form: the wallet buttons only. A value this app does
+   * not know is ignored.
+   */
+  offers?: StripeOffer[]
   apple_pay: { merchant_id: string; country: string } | null
   google_pay: { environment: "test" | "production"; country: string }
   return_url: string | null
@@ -1440,8 +1481,14 @@ export interface Checkout {
   /** public order ids behind it ([] for a top-up) */
   orders: string[]
   hosted: { url: string; embeddable: boolean } | null
-  /** [] once not open, or with native checkout switched off */
+  /**
+   * In the order to show them; [] once not open, or with native checkout
+   * switched off. May carry a provider or an integration this app does not
+   * know (Hutko, added later): skip it — see lib/checkout-methods.ts.
+   */
   methods: CheckoutMethod[]
+  /** the payment routing's verdict, display only; see CheckoutRouting */
+  routing?: CheckoutRouting
   paid_with: string | null
   paid_at: number | null
   attempts: CheckoutAttempt[]

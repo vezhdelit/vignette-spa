@@ -427,6 +427,10 @@ export const en = {
   "payment.declined": "The payment was declined. Try another card or another method.",
   "payment.providerFailed": "{provider} could not complete the payment. Try again or pick another method.",
   "payment.cardNote": "Apple Pay, Google Pay and Link are inside the card form when your device offers them.",
+  "payment.walletUnavailable": "This device has no Apple Pay or Google Pay ready. Pick another way to pay, or open the payment page.",
+  "payment.routing.caption": "Ways to pay ordered for {profile} ({reason})",
+  "payment.routing.profileUa": "a customer from Ukraine",
+  "payment.routing.profileDefault": "a customer from anywhere else",
   "payment.monobank.open": "Pay in monobank",
   "payment.monobank.opened":
     "monobank opened in a new tab. This screen confirms the payment by itself once it lands.",

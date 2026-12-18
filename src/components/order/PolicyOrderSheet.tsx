@@ -35,6 +35,7 @@ import { ApiRequestError, apiErrorMessage } from "@/lib/api"
 import { track, trackCustom } from "@/lib/insights"
 import { plateErrorText, plateHintText } from "@/lib/plate-rules"
 import { getInstallationId } from "@/lib/webpush"
+import { withClientContext } from "@/lib/client-context"
 import { useAuthStore } from "@/stores/auth"
 import { clearPendingInviteCode, getPendingInviteCode } from "@/stores/invite"
 import { useMe } from "@/queries/me"
@@ -299,6 +300,7 @@ export function PolicyOrderSheet({
           // the payment is collected in this app's own sheet (the Stripe
           // Payment Element, the PayPal buttons) — web-shaped method blocks
           checkout: { platform: "web" },
+          ...withClientContext(),
           cars: [{ plate: plate.trim().toUpperCase().replace(/\s+/g, ""), country: plateCountry }],
           // the one product line: the policy itself (name "green-card"),
           // with the fresh custom_id every unpaid order needs

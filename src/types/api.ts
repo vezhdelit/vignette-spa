@@ -1374,7 +1374,7 @@ export type StripeOffer = "card" | "apple_pay" | "google_pay" | "link"
  */
 export interface CheckoutRouting {
   profile: "ua" | "default"
-  /** the evidence that decided: card_country, ua_plate, ua_language, no_signal… */
+  /** the evidence that decided: card_country, plate_country, app_language, no_signal… */
   reason: string
   /** every evidence that spoke, strongest first */
   signals: string[]

@@ -1442,6 +1442,30 @@ export interface MonobankCheckoutMethod {
   simulated?: boolean
   /** sandbox only: POST /public/me/checkouts/:id/simulate */
   simulate?: string
+  /** how its button looks; see MethodDisplay */
+  display?: MethodDisplay
+}
+
+/**
+ * `display` on a local method (Monobank today; Hutko, Aircash later) and on
+ * its provider in GET /public/checkout/config: how to draw its button, so a
+ * local method needs no app release for its look (vignette.id
+ * docs/checkout/README.md, "Method display"). Never on Stripe (Apple Pay,
+ * Google Pay, Link) or PayPal: those keep their official buttons. Shape,
+ * height and spacing stay the app's. Drawn by components/checkout/MethodButton.
+ */
+export interface MethodDisplay {
+  /** the accessibility label, and the text while or instead of the logo */
+  title: string
+  subtitle?: string | null
+  /** a PNG at 3x in the foreground colour, sized in points; null: show `title` */
+  logo: { url: string; width: number; height: number } | null
+  /** #RRGGBB */
+  background: string
+  /** #RRGGBB: the text and logo colour */
+  foreground: string
+  /** #RRGGBB for a light button on a light sheet, or null */
+  border: string | null
 }
 
 export type CheckoutMethod =
@@ -1529,6 +1553,8 @@ export interface CheckoutConfig {
     /** sandbox PayPal without a sandbox PayPal app: every method is simulated */
     simulated?: boolean
     app_link?: boolean
+    /** a local provider's button, to preload its logo; see MethodDisplay */
+    display?: MethodDisplay
   }[]
   hosted: { embeddable: boolean }
   native_checkout: boolean

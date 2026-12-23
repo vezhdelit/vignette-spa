@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import {
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -136,6 +137,27 @@ export function useOrder(id: string | null, { enabled = true } = {}) {
     queryKey: orderKeys.detail(scope, id ?? ""),
     queryFn: () => apiResult<Order>(orderPath(id!)),
     enabled: ready && enabled && id !== null,
+  })
+}
+
+/**
+ * The orders behind a checkout (its `orders` ids), each read on its own —
+ * what the payment sheet lists above the ways to pay. Shares the cache with
+ * useOrder; the ones not loaded yet are simply missing from `orders`.
+ */
+export function useCheckoutOrders(ids: string[]) {
+  const { scope, ready } = useSessionScope()
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: orderKeys.detail(scope, id),
+      queryFn: () => apiResult<Order>(orderPath(id)),
+      enabled: ready,
+      staleTime: 60_000,
+    })),
+    combine: (results) => ({
+      orders: results.flatMap((r) => (r.data ? [r.data] : [])),
+      loading: results.some((r) => r.isPending),
+    }),
   })
 }
 

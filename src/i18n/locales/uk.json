@@ -688,6 +688,23 @@
   "payment.sandbox.title": "Пісочниця — справжні гроші не рухаються",
   "payment.sandbox.success": "Імітувати успішну оплату",
   "payment.sandbox.failure": "Імітувати відмову",
+  "payment.orPayByCard": "або карткою",
+  "payment.otherWays": "Інші способи оплати",
+  "payment.secureNote": "Безпечна оплата, перевіряє ваш банк",
+  "payment.summary.toggle": "Показати, за що ви платите",
+  "payment.summary.vignettes": {
+    "one": "{count} віньєтка",
+    "few": "{count} віньєтки",
+    "many": "{count} віньєток",
+    "other": "{count} віньєтки"
+  },
+  "payment.summary.greenCard": "Зелена карта",
+  "payment.summary.flex": "Flex × {count}",
+  "payment.summary.flexNote": "Можна повернути або змінити до активації",
+  "payment.summary.wallet": "З гаманця",
+  "payment.summary.topUp": "Поповнення гаманця",
+  "payment.summary.bonus": "+{amount} бонусом",
+  "payment.link.toggle": "Оплатити на іншому пристрої або надіслати посилання",
   "order.driverNameLatin": "Введіть ім’я та прізвище латиницею — точно як у паспорті",
   "order.passportLatin": "Номер паспорта може містити лише латинські літери та цифри — як у паспорті"
 }

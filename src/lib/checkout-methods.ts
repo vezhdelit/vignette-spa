@@ -1,4 +1,4 @@
-import type { CheckoutMethod } from "@/types/api"
+import type { CheckoutMethod, MethodDisplay } from "@/types/api"
 
 /**
  * The integrations this app's sheet can render, per provider. Anything else
@@ -24,4 +24,24 @@ export function usableMethods(methods: readonly unknown[]): CheckoutMethod[] {
       RENDERABLE[provider as CheckoutMethod["provider"]].includes(integration)
     )
   })
+}
+
+const HEX = /^#[0-9A-Fa-f]{6}$/
+
+/**
+ * Whether a `display` block can be drawn: a title and real colours. Anything
+ * else (a malformed block, an older server) falls back to the caller's own
+ * button rather than an unreadable one.
+ */
+export function usableDisplay(
+  display: MethodDisplay | undefined | null
+): display is MethodDisplay {
+  return Boolean(
+    display &&
+      typeof display.title === "string" &&
+      display.title.trim() &&
+      HEX.test(display.background) &&
+      HEX.test(display.foreground) &&
+      (display.border === null || display.border === undefined || HEX.test(display.border))
+  )
 }

@@ -443,6 +443,18 @@ export const en = {
   "payment.sandbox.title": "Sandbox — no real money moves",
   "payment.sandbox.success": "Simulate a successful payment",
   "payment.sandbox.failure": "Simulate a decline",
+  "payment.orPayByCard": "or pay by card",
+  "payment.otherWays": "Other ways to pay",
+  "payment.secureNote": "Secure payment, checked by your bank",
+  "payment.summary.toggle": "Show what you pay for",
+  "payment.summary.vignettes": { one: "{count} vignette", other: "{count} vignettes" },
+  "payment.summary.greenCard": "Green Card",
+  "payment.summary.flex": "Flex × {count}",
+  "payment.summary.flexNote": "Refundable and changeable before activation",
+  "payment.summary.wallet": "From your wallet",
+  "payment.summary.topUp": "Wallet top-up",
+  "payment.summary.bonus": "+{amount} bonus",
+  "payment.link.toggle": "Pay on another device or send the link",
   "order.driverNameLatin":
     "Enter the first and last name in Latin letters, exactly as printed in the passport",
   "order.passportLatin":

@@ -479,6 +479,32 @@ export interface SavedDocument {
   created_at: number
 }
 
+/** The Diia offers (vignette.id docs/diia.md): the foreign passport only today. */
+export type DiiaDocument = "foreign_passport"
+
+/** GET /public/me/documents/diia */
+export interface DiiaAvailability {
+  /** show the Diia button only when true */
+  available: boolean
+  documents: DiiaDocument[]
+}
+
+/** A "share from Diia" request (POST / GET /public/me/documents/diia[/:id]). */
+export interface DiiaRequest {
+  id: string
+  document: DiiaDocument
+  status: "pending" | "received" | "failed" | "expired"
+  /** only in the answer that starts the request; null for a simulated one */
+  deeplink: string | null
+  expires_at: number
+  /** the saved documents Diia filled (source "diia"), once received */
+  documents: SavedDocument[]
+  failure: string | null
+  /** sandbox: complete it through simulate */
+  simulated: boolean
+  simulate: string | null
+}
+
 /** POST /public/me/documents — what a form saves. */
 export interface SavedDocumentInput {
   document_type: SavedDocumentType

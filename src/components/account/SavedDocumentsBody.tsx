@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { apiErrorMessage } from "@/lib/api"
 import { useDeleteDocument, useSavedDocuments } from "@/queries/documents"
 import { documentHolder } from "@/lib/documents"
+import { DiiaShare } from "@/components/account/DiiaShare"
 import type { SavedDocument } from "@/types/api"
 
 /** The Account section's icon, so the page imports one name. */
@@ -12,11 +13,21 @@ export const SavedDocumentsIcon = IdCard
 
 /**
  * Account → Saved documents: the passports the account saved from the
- * Moldova and Green Card forms, with the numbers masked, and a way to delete
- * one. Nothing is added here: a document is saved by the form it is typed
- * into, when the order or policy is submitted.
+ * Moldova and Green Card forms or shared from Diia, with the numbers masked,
+ * and a way to delete one. Diia is the one way to add one here (DiiaShare,
+ * shown only when the API offers it); otherwise a document is saved by the
+ * form it is typed into, when the order or policy is submitted.
  */
 export function SavedDocumentsBody() {
+  return (
+    <>
+      <DiiaShare />
+      <SavedDocumentsList />
+    </>
+  )
+}
+
+function SavedDocumentsList() {
   const { t } = useT()
   const query = useSavedDocuments()
   const remove = useDeleteDocument()

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { useLocation } from "react-router-dom"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import {
   BadgeCheck,
@@ -71,6 +72,7 @@ import { webPushSupported } from "@/lib/webpush"
 import { useAuthStore } from "@/stores/auth"
 import { useRatingUiStore } from "@/stores/rating"
 import { CURRENCIES, isCurrency, useSettingsStore } from "@/stores/settings"
+import { DIIA_RETURN_PARAM } from "@/queries/diia"
 import { useMe } from "@/queries/me"
 import type { Me } from "@/types/api"
 import { useSessionScope } from "@/queries/session"
@@ -547,6 +549,9 @@ function SignInCard() {
 
 function SignedInSections() {
   const { t } = useT()
+  // Diia's return link (queries/diia.ts): open the documents, where the
+  // pending request is picked up again
+  const backFromDiia = new URLSearchParams(useLocation().search).has(DIIA_RETURN_PARAM)
   // the same number the header bell shows — kept fresh by that poll
   const unread = useNotificationsSummary().data?.unread_count ?? 0
   return (
@@ -560,7 +565,11 @@ function SignedInSections() {
       <Section icon={Car} title={t("account.section.vehicles")}>
         <VehiclesBody />
       </Section>
-      <Section icon={SavedDocumentsIcon} title={t("account.section.documents")}>
+      <Section
+        icon={SavedDocumentsIcon}
+        title={t("account.section.documents")}
+        defaultOpen={backFromDiia}
+      >
         <SavedDocumentsBody />
       </Section>
       <Section
@@ -837,16 +846,19 @@ function Section({
   icon: Icon,
   title,
   badge,
+  defaultOpen = false,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>
   title: string
   /** e.g. an unread count, shown between the title and the chevron */
   badge?: React.ReactNode
+  /** open on arrival (e.g. back from Diia) */
+  defaultOpen?: boolean
   children: React.ReactNode
 }) {
   return (
-    <Collapsible asChild>
+    <Collapsible asChild defaultOpen={defaultOpen}>
       <Card className="gap-0 rounded-[24px] py-0 ring-0">
         <CollapsibleTrigger className="group flex w-full items-center gap-3.5 p-4 text-left">
           <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft/60">

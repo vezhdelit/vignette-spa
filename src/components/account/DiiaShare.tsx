@@ -1,10 +1,19 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ExternalLink, Smartphone } from "lucide-react"
 import { useT } from "@/i18n"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { apiErrorMessage } from "@/lib/api"
-import { useDiiaAvailability, useDiiaRequest, useSimulateDiia, useStartDiia } from "@/queries/diia"
+import {
+  diiaReturnLink,
+  forgetDiiaRequest,
+  rememberedDiiaRequest,
+  useDiiaAvailability,
+  useDiiaRequest,
+  useSimulateDiia,
+  useStartDiia,
+} from "@/queries/diia"
+import { useSessionScope } from "@/queries/session"
 import type { DiiaDocument } from "@/types/api"
 
 /**
@@ -13,19 +22,30 @@ import type { DiiaDocument } from "@/types/api"
  * answered. A sandbox request has no deeplink: two buttons answer it the
  * way Diia would. Hidden when the API does not offer Diia (switched off, or
  * not configured on this deployment).
+ *
+ * Diia sends the customer back to the account page (diiaReturnLink), which
+ * may be a new tab: the pending request is remembered per session and
+ * picked up again here.
  */
 export function DiiaShare() {
   const { t } = useT()
   const availability = useDiiaAvailability()
   const start = useStartDiia()
   const simulate = useSimulateDiia()
-  const [requestId, setRequestId] = useState<string | null>(null)
+  const { scope } = useSessionScope()
+  const [requestId, setRequestId] = useState<string | null>(() => rememberedDiiaRequest(scope))
   const request = useDiiaRequest(requestId)
+  const status = request.data?.status
+
+  // answered, failed or lapsed: nothing left to resume
+  useEffect(() => {
+    if (status && status !== "pending") forgetDiiaRequest(scope)
+  }, [status, scope])
 
   if (!availability.data?.available) return null
 
   const begin = (document: DiiaDocument) =>
-    start.mutate(document, {
+    start.mutate({ document, returnLink: diiaReturnLink() }, {
       onSuccess: (started) => {
         setRequestId(started.id)
         if (started.deeplink) window.open(started.deeplink, "_blank", "noopener")

@@ -15,6 +15,7 @@
   "documents.diia.start.foreign_passport": "Закордонний паспорт",
   "documents.diia.open": "Відкрити Дію",
   "documents.diia.waiting": "Чекаємо на Дію…",
+  "documents.diia.scan": "Відскануйте камерою телефона, щоб відкрити Дію, і поділіться там. Ця сторінка оновиться сама.",
   "documents.diia.simulated": "Sandbox: відповісти, як відповіла б Дія.",
   "documents.diia.simulate_success": "Поділитися",
   "documents.diia.simulate_failure": "Відхилити",

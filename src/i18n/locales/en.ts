@@ -40,6 +40,7 @@ export const en = {
   "documents.diia.start.foreign_passport": "Foreign passport",
   "documents.diia.open": "Open Diia",
   "documents.diia.waiting": "Waiting for Diia…",
+  "documents.diia.scan": "Scan with your phone's camera to open Diia, then share there. This page updates by itself.",
   "documents.diia.simulated": "Sandbox: answer as Diia would.",
   "documents.diia.simulate_success": "Share",
   "documents.diia.simulate_failure": "Decline",
